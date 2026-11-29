@@ -19,3 +19,20 @@ jobs:
         run: git ls-files -z '*.js' | xargs -0 -n1 node --check
       - name: Existing isolated payment contracts
         run: php -n -d extension=ctype tests/test_webhook_account.php
+  plugin-check:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          persist-credentials: false
+      - name: Build the shipping folder (.distignore applied)
+        run: |
+          mkdir -p build/rt-bank-transfer-checkout
+          rsync -a --exclude-from=.distignore --exclude=.git --exclude=/build ./ build/rt-bank-transfer-checkout/
+          find build/rt-bank-transfer-checkout -type f | sort
+      - name: WordPress Plugin Check
+        uses: WordPress/plugin-check-action@10857da14b6c2246d15402b3e69f777edcf8c12e
+        with:
+          build-dir: build/rt-bank-transfer-checkout
+          slug: rt-bank-transfer-checkout

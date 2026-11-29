@@ -376,12 +376,12 @@ class RTBTCH_State_Engine
      * mode is on, and the note added here.
      *
      * A shop that wants the old behaviour back returns true from the
-     * 'rt_bank_transfer_hold_test_payments' filter.
+     * 'rtbtch_hold_test_payments' filter.
      */
     private static function complete_payment($order, $wc_status, $payment_token)
     {
         if ($order->get_meta('_rtbtch_is_test_order')) {
-            if (apply_filters('rt_bank_transfer_hold_test_payments', false, $order)) {
+            if (apply_filters('rtbtch_hold_test_payments', false, $order)) {
                 $order->update_status(
                     'on-hold',
                     __('This was a test payment. No real money was received. The order was put on hold instead of being marked paid. Do not ship it.', 'rt-bank-transfer-checkout')

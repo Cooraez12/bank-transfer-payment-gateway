@@ -2,11 +2,11 @@
 Contributors: rtapp
 Tags: woocommerce, payment gateway, ach, bank transfer, checkout
 Requires at least: 6.2
-Tested up to: 7.1
+Tested up to: 7.2
 Requires PHP: 8.0
 WC requires at least: 6.5.4
 WC tested up to: 11.3
-Stable tag: 1.0.6
+Stable tag: 1.0.7
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -72,6 +72,11 @@ Yes. Turn on sandbox mode and enter the sandbox keys from your RT dashboard. No 
 2. The settings screen with a payment account added.
 
 == Changelog ==
+
+= 1.0.7 =
+* Tested with WordPress 7.2.
+* All stored data and hooks use the plugin's own "rtbtch" prefix. The test-payment filter is now `rtbtch_hold_test_payments`.
+* The "needs WooCommerce" notice shows only on the Plugins screen.
 
 = 1.0.6 =
 * Cancelling an order in WooCommerce now cancels its payment in your RT account too, also when the customer had already opened RT's payment page.
