@@ -2037,6 +2037,11 @@ class RTBTCH_GATEWAY extends WC_Payment_Gateway_CC
 	}
 
 	public function rtbtch_woocommerce_not_active_notice() {
+		// Shown only on the Plugins screen, to people who can install plugins.
+		$screen = function_exists('get_current_screen') ? get_current_screen() : null;
+		if (!$screen || $screen->id !== 'plugins' || !current_user_can('activate_plugins')) {
+			return;
+		}
 		echo '<div class="error"><p>' . esc_html__('RT Bank Transfer needs WooCommerce. Install and activate WooCommerce first.', 'rt-bank-transfer-checkout') . '</p></div>';
 	}
 

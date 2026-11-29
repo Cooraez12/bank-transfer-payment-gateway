@@ -130,7 +130,7 @@ class RTBTCH_GATEWAY_REST_API
 		}
 
 		// Replay store: the same signature is only ever accepted once.
-		$replay_key = 'bt_wh_' . substr(hash('sha256', $order->get_id() . '|' . $sig_header), 0, 40);
+		$replay_key = 'rtbtch_wh_' . substr(hash('sha256', $order->get_id() . '|' . $sig_header), 0, 40);
 		if (get_transient($replay_key) !== false) {
 			RTBTCH_Logger::warning('Webhook replay ignored', ['order_id' => $order->get_id()]);
 			return new WP_Error('replay', 'Duplicate delivery.');

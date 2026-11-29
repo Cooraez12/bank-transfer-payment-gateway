@@ -137,7 +137,7 @@ event('success');
 check('S5 "Completed" as the configured paid status is honoured', $order->get_status() === 'completed' && $order->paid, $order->get_status());
 
 $order = new_order(true);
-$GLOBALS['filters']['rt_bank_transfer_hold_test_payments'] = fn($hold, $o) => true;
+$GLOBALS['filters']['rtbtch_hold_test_payments'] = fn($hold, $o) => true;
 event('success');
 check('S6 a shop that opts in keeps test payments On hold', $order->get_status() === 'on-hold' && !$order->paid && $order->get_meta('_rtbtch_sandbox_success_held') === 'yes');
 
