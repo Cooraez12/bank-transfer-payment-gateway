@@ -911,12 +911,6 @@ class RTBTCH_GATEWAY extends WC_Payment_Gateway_CC
 	}
 
 	public function rtbtch_get_form_fields() {
-		$dev_instructions_link = sprintf(
-			'<strong><a class="rt-bank-transfer-instructions-url" href="%s" target="_blank" rel="noopener noreferrer">%s</a></strong><br>',
-			esc_url($this->base_url . '/developer'),
-			esc_html__('Open the Developers page in RT', 'rt-bank-transfer-checkout')
-		);
-
 		return apply_filters('rtbtch_woocommerce_gateway_settings_fields_' . $this->id, [
 
 			'enabled' => [
@@ -942,13 +936,19 @@ class RTBTCH_GATEWAY extends WC_Payment_Gateway_CC
 				'desc_tip'    => true,
 			],
 
+			// Connect with RT (1 Dec 2026): keys are set up by one click, never pasted.
+			'rt_connect' => [
+				'title' => __('RT account', 'rt-bank-transfer-checkout'),
+				'type'  => 'rt_connect',
+			],
+
 			'instructions' => [
 				'title'       => __('How to set up', 'rt-bank-transfer-checkout'),
 				'type'        => 'title',
 				'description' => wp_kses(
-					__('1. Copy your keys from RT (Developers).', 'rt-bank-transfer-checkout') . ' ' . $dev_instructions_link .
-					esc_html__('2. Under Payment accounts below, press Add account and paste the keys.', 'rt-bank-transfer-checkout') . '<br>' .
-					esc_html__('3. Press Save changes. The account status shows whether RT accepted the keys.', 'rt-bank-transfer-checkout') . '<br><br>' .
+					esc_html__('1. Choose Test mode below if you are testing, and press Save changes.', 'rt-bank-transfer-checkout') . '<br>' .
+					esc_html__('2. Press Connect with RT above, sign in to RT and press Connect. Your keys are set up for you.', 'rt-bank-transfer-checkout') . '<br>' .
+					esc_html__('3. Your payment account appears below. Its status shows when RT has approved it.', 'rt-bank-transfer-checkout') . '<br><br>' .
 					'<strong>' . esc_html__('Refunds:', 'rt-bank-transfer-checkout') . '</strong> ' .
 					esc_html__('refund a bank payment in RT, not in WooCommerce. Open the payment in your RT account and refund it there.', 'rt-bank-transfer-checkout'),
 					['a' => ['href' => true, 'target' => true, 'class' => true, 'rel' => true], 'strong' => [], 'br' => []]
@@ -1012,6 +1012,16 @@ class RTBTCH_GATEWAY extends WC_Payment_Gateway_CC
 			],
 
 		], $this);
+	}
+
+	/** The Connect with RT box (a big button, or "Connected to <business>"). */
+	public function generate_rt_connect_html($key, $data) {
+		$connect = $GLOBALS['rtbtch_connect'] ?? null;
+		if (!$connect) {
+			return '';
+		}
+		return '<tr valign="top"><th scope="row" class="titledesc">' . esc_html($data['title'] ?? '') . '</th><td class="forminp">'
+			. $connect->box_html() . '</td></tr>';
 	}
 
 	public function generate_accounts_repeater_html($key, $data) {
