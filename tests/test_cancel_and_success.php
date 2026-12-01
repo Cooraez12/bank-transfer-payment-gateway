@@ -28,6 +28,7 @@ function get_option($k, $d = false) { return $GLOBALS['options'][$k] ?? $d; }
 function maybe_unserialize($v) { return $v; }
 function apply_filters($tag, $v, ...$rest) { return isset($GLOBALS['filters'][$tag]) ? ($GLOBALS['filters'][$tag])($v, ...$rest) : $v; }
 function add_action() {}
+if (!function_exists('date_i18n')) { function date_i18n($f, $t) { return gmdate('F j, Y', $t); } }
 function add_filter() {}
 function wp_parse_url($u, $c = -1) { return parse_url($u, $c); }
 function wp_get_environment_type() { return $GLOBALS['env_type']; }
@@ -120,6 +121,15 @@ event('processing');
 check('S1 debit in flight -> On hold (money not here yet)', $order->get_status() === 'on-hold' && !$order->paid);
 event('success');
 check('S2 debit settled -> Processing + paid', $order->get_status() === 'processing' && $order->paid, $order->get_status());
+
+echo "== Bank transfer accepted: done for the customer, clearing for the shop\n";
+$order = new_order();
+RTBTCH_State_Engine::handle_event(42, 'api_update', ['status' => 'processing', 'payment_token' => PAY, 'clearing_expected_by' => '2026-12-09']);
+check('A1 accepted debit -> On hold, not paid', $order->get_status() === 'on-hold' && !$order->paid, $order->get_status());
+check('A2 the note says payment accepted, clearing, with the expected date', has_note($order, 'Payment accepted, clearing. Expected by') === 1, implode(' | ', $order->notes));
+$order = new_order();
+event('processing');
+check('A3 no date sent: the note still says accepted, clearing', has_note($order, 'Payment accepted, clearing (usually') === 1, implode(' | ', $order->notes));
 
 $order = new_order(true);
 event('processing');

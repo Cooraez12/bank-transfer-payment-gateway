@@ -1393,7 +1393,7 @@ class RTBTCH_GATEWAY extends WC_Payment_Gateway_CC
 				}
 
 				if ($live === 'processing' || RTBTCH_State_Engine::is_in_flight($order)) {
-					$message = __('A bank transfer for this order is already on its way. It takes 1 to 5 business days. Please do not pay again, so you are not charged twice.', 'rt-bank-transfer-checkout');
+					$message = __('You already paid for this order by bank transfer. Please do not pay again, so you are not charged twice.', 'rt-bank-transfer-checkout');
 					if (is_checkout()) {
 						wc_add_notice($message, 'error');
 					}
