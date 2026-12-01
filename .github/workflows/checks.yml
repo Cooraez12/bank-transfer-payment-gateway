@@ -19,6 +19,8 @@ jobs:
         run: git ls-files -z '*.js' | xargs -0 -n1 node --check
       - name: Existing isolated payment contracts
         run: php -n -d extension=ctype tests/test_webhook_account.php
+      - name: Connect with RT
+        run: php -n tests/test_connect.php
   plugin-check:
     runs-on: ubuntu-24.04
     timeout-minutes: 15

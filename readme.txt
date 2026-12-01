@@ -6,7 +6,7 @@ Tested up to: 7.2
 Requires PHP: 8.0
 WC requires at least: 6.5.4
 WC tested up to: 11.3
-Stable tag: 1.0.8
+Stable tag: 1.0.9
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -72,6 +72,9 @@ Yes. Turn on sandbox mode and enter the sandbox keys from your RT dashboard. No 
 2. The settings screen with a payment account added.
 
 == Changelog ==
+
+= 1.0.9 =
+* Connect with RT: one click sets up your keys. Nothing to copy or paste.
 
 = 1.0.8 =
 * As soon as the customer approves the bank transfer and the bank accepts it, the customer sees "Payment received" and goes to the order-received page. The order stays On hold with the note "Payment accepted, clearing" (with the expected date) and is marked paid when the money clears.
