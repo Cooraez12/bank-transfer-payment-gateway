@@ -1,0 +1,36 @@
+# Publish the installable zip as a GitHub release whenever a new plugin version
+# reaches main. RT's Developers page fetches the latest release's rt-bank-transfer-checkout.zip at
+# every app release, so merchants always download the newest version.
+name: release-zip
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+permissions:
+  contents: write
+concurrency:
+  group: release-zip
+  cancel-in-progress: false
+jobs:
+  release:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          persist-credentials: false
+      - name: Build and publish rt-bank-transfer-checkout.zip for a new version
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          version="$(grep -m1 -E '^[[:space:]]*\*[[:space:]]*Version:' bank-transfer-payment-gateway.php | sed -E 's/.*Version:[[:space:]]*//' | tr -d '[:space:]')"
+          [[ "$version" =~ ^[0-9]+(\.[0-9]+)*$ ]] || { echo "No plugin version found"; exit 1; }
+          if gh release view "v$version" >/dev/null 2>&1; then echo "v$version already released"; exit 0; fi
+          mkdir -p "$RUNNER_TEMP/stage/rt-bank-transfer-checkout"
+          { sed 's#^/##' .distignore 2>/dev/null || true; echo .git; } > "$RUNNER_TEMP/exclude"
+          rsync -a --exclude-from="$RUNNER_TEMP/exclude" ./ "$RUNNER_TEMP/stage/rt-bank-transfer-checkout/"
+          (cd "$RUNNER_TEMP/stage" && zip -qrX "$RUNNER_TEMP/rt-bank-transfer-checkout.zip" rt-bank-transfer-checkout)
+          unzip -tq "$RUNNER_TEMP/rt-bank-transfer-checkout.zip"
+          test "$(unzip -Z1 "$RUNNER_TEMP/rt-bank-transfer-checkout.zip" | cut -d/ -f1 | sort -u)" = "rt-bank-transfer-checkout"
+          gh release create "v$version" "$RUNNER_TEMP/rt-bank-transfer-checkout.zip" --target "$GITHUB_SHA" --title "rt-bank-transfer-checkout $version" --notes "Installable zip for version $version."
