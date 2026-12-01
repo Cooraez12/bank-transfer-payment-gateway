@@ -66,6 +66,7 @@ class RTBTCH_GATEWAY_Loader
 		add_action('woocommerce_order_action_rtbtch_check_status', [$this, 'rtbtch_process_order_action_check_status']);
 		add_action('woocommerce_before_thankyou', [$this, 'rtbtch_customer_order_sync']);
 		add_action('woocommerce_view_order', [$this, 'rtbtch_customer_order_sync']);
+		add_action('woocommerce_thankyou_' . RTBTCH_GATEWAY_ID, [$this, 'rtbtch_thankyou_accepted_notice'], 5);
 
 		add_action('woocommerce_before_checkout_form', [$this, 'rtbtch_show_checkout_error']);
 
@@ -411,7 +412,7 @@ class RTBTCH_GATEWAY_Loader
 			'failed'     => __('Your bank payment did not go through, so you have not been charged. Please try again or choose another payment method.', 'rt-bank-transfer-checkout'),
 			'cancelled'  => __('You cancelled the bank payment, so you have not been charged.', 'rt-bank-transfer-checkout'),
 			'expired'    => __('The payment page was open for too long and closed, so you have not been charged. Please place the order again.', 'rt-bank-transfer-checkout'),
-			'processing' => __('Your bank transfer is on its way. It takes 1 to 5 business days to arrive. We will email you when your order is confirmed.', 'rt-bank-transfer-checkout'),
+			'processing' => __('Payment received. You are all set. Nothing else to do.', 'rt-bank-transfer-checkout'),
 			default      => __('We have not heard back about your payment yet. Please check your order page in a few minutes before trying again, so you are not charged twice.', 'rt-bank-transfer-checkout')
 		};
 
@@ -1317,9 +1318,11 @@ class RTBTCH_GATEWAY_Loader
 			$order_id,
 			$event_type,
 			[
-				'status'        => $state,
-				'payment_token' => $pay_id,
-				'source'        => 'API Sync',
+				'status'               => $state,
+				'payment_token'        => $pay_id,
+				'source'               => 'API Sync',
+				// RT's estimate of when an accepted bank transfer clears.
+				'clearing_expected_by' => sanitize_text_field((string) ($status_data['clearing_expected_by'] ?? '')),
 			]
 		);
 
@@ -1621,5 +1624,23 @@ class RTBTCH_GATEWAY_Loader
 		$order->save();
 
 		$this->sync_single_order_status($order);
+	}
+
+	/**
+	 * Order-received page, bank transfer accepted and still clearing: tell the
+	 * customer they are done (founder, 1 Dec 2026). WooCommerce's own text for an
+	 * on-hold order would otherwise be all they see.
+	 */
+	public function rtbtch_thankyou_accepted_notice($order_id)
+	{
+		$order = wc_get_order($order_id);
+		if (!$order instanceof WC_Order || !RTBTCH_State_Engine::is_in_flight($order)) {
+			return;
+		}
+		echo '<div class="woocommerce-message" role="status"><strong>' .
+			esc_html__('Payment received. You are all set.', 'rt-bank-transfer-checkout') .
+			'</strong> ' .
+			esc_html__('Nothing else to do. Your bank will show the payment in a few business days.', 'rt-bank-transfer-checkout') .
+			'</div>';
 	}
 }

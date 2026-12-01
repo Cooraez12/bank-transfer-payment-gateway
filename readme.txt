@@ -6,7 +6,7 @@ Tested up to: 7.2
 Requires PHP: 8.0
 WC requires at least: 6.5.4
 WC tested up to: 11.3
-Stable tag: 1.0.7
+Stable tag: 1.0.8
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -14,7 +14,7 @@ Accept ACH bank transfer payments in WooCommerce through RT's hosted payment pag
 
 == Description ==
 
-RT Bank Transfer Checkout adds a "Pay by bank transfer (ACH)" option to your WooCommerce checkout. The customer is taken to RT's secure payment page (app.rt.app), connects their US bank account and authorises the debit. The order is placed on hold while the transfer is in flight (1 to 5 business days) and marked paid only when RT confirms the funds have settled. If the bank later returns the payment, the order is moved to "Payment returned" and you are notified by e-mail.
+RT Bank Transfer Checkout adds a "Pay by bank transfer (ACH)" option to your WooCommerce checkout. The customer is taken to RT's secure payment page (app.rt.app), connects their US bank account and authorises the debit. The customer is told the payment is received as soon as the bank accepts it. The order is placed on hold while the transfer clears (1 to 5 business days) and marked paid only when RT confirms the funds have settled. If the bank later returns the payment, the order is moved to "Payment returned" and you are notified by e-mail.
 
 Supports the classic and block checkouts, WooCommerce High-Performance Order Storage, several RT business accounts with priority routing, and a sandbox mode for testing.
 
@@ -72,6 +72,9 @@ Yes. Turn on sandbox mode and enter the sandbox keys from your RT dashboard. No 
 2. The settings screen with a payment account added.
 
 == Changelog ==
+
+= 1.0.8 =
+* As soon as the customer approves the bank transfer and the bank accepts it, the customer sees "Payment received" and goes to the order-received page. The order stays On hold with the note "Payment accepted, clearing" (with the expected date) and is marked paid when the money clears.
 
 = 1.0.7 =
 * Tested with WordPress 7.2.

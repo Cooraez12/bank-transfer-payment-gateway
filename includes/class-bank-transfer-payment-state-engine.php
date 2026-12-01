@@ -320,15 +320,24 @@ class RTBTCH_State_Engine
                 self::complete_payment($order, $wc_status, $payment_token);
             } elseif ($state === 'processing') {
                 /*
-                 * BK-03: the customer authorised the debit; the money is on its
-                 * way for 1-5 business days. on-hold keeps the stock reserved and
-                 * takes the order out of WooCommerce's unpaid-order cancellation
-                 * and the customer's cancel link.
+                 * BK-03: the customer authorised the debit and the bank accepted
+                 * it. Done for the customer (founder, 1 Dec 2026); for the shop
+                 * the money is still clearing. on-hold keeps the stock reserved
+                 * and takes the order out of WooCommerce's unpaid-order
+                 * cancellation and the customer's cancel link. RT moves it to
+                 * paid when the transfer clears, or to failed if it comes back.
                  */
                 if ($order->has_status(['pending', 'failed', 'cancelled', 'checkout-draft'])) {
+                    $by = (string) ($payload['clearing_expected_by'] ?? '');
+                    $by = preg_match('/^\d{4}-\d{2}-\d{2}$/', $by)
+                        ? date_i18n(get_option('date_format'), strtotime($by . ' 12:00:00'))
+                        : '';
                     $order->update_status(
                         'on-hold',
-                        __('The customer approved the bank transfer. The money is on its way and takes 1 to 5 business days to arrive. The order stays on hold until RT confirms it has arrived. Do not ship yet.', 'rt-bank-transfer-checkout')
+                        $by
+                            /* translators: %s: date the bank transfer is expected to clear */
+                            ? sprintf(__('Payment accepted, clearing. Expected by %s. The customer approved the bank transfer and is done. The order stays on hold and is marked paid automatically when the money clears. Do not ship yet.', 'rt-bank-transfer-checkout'), $by)
+                            : __('Payment accepted, clearing (usually 1 to 5 business days). The customer approved the bank transfer and is done. The order stays on hold and is marked paid automatically when the money clears. Do not ship yet.', 'rt-bank-transfer-checkout')
                     );
                 }
             } elseif ($state === 'returned') {
