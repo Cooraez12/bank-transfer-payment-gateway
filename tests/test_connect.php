@@ -19,6 +19,7 @@ function get_option($k, $d = false) { return $GLOBALS['o'][$k] ?? $d; }
 function update_option($k, $v) { $GLOBALS['o'][$k] = $v; return true; }
 function sanitize_text_field($s) { return trim(strip_tags((string) $s)); }
 function wp_generate_uuid4() { return bin2hex(random_bytes(16)); }
+function rtbtch_is_sandbox() { $s = get_option(RTBTCH_SETTINGS_OPTION, []); return is_array($s) && 'yes' === ($s['sandbox'] ?? ''); }
 function rtbtch_get_accounts() { $a = get_option(RTBTCH_ACCOUNTS_OPTION, []); return is_array($a) ? $a : []; }
 require dirname(__DIR__) . '/includes/rt-bank-transfer-connect-setup.php';
 
@@ -36,6 +37,17 @@ check('reconnect reuses it', true === rtbtch_connect_save($answer) && 1 === coun
 check('bad keys refused', true !== rtbtch_connect_save(['mode' => 'test', 'public_key' => 'a', 'secret_key' => 'b']));
 check('Connect points at the RT site the plugin uses', $GLOBALS['rtbtch_connect'] instanceof RTBTCH_Connect);
 rtbtch_connect_forget('test');
-check('disconnect removes the account', [] === rtbtch_get_accounts());
+check('disconnect removes the account Connect made', [] === rtbtch_get_accounts());
+
+// A hand-entered account with the same keys is used, and Disconnect leaves it alone.
+update_option(RTBTCH_ACCOUNTS_OPTION, [['title' => 'Mine', 'unique_id' => 'acc_m', 'priority' => 2, 'live_public_key' => 'dpk.L', 'live_secret_key' => 'dsk.L', 'sandbox_public_key' => '', 'sandbox_secret_key' => '']]);
+rtbtch_connect_save(['mode' => 'live', 'business_name' => 'Acme', 'public_key' => 'dpk.L', 'secret_key' => 'dsk.L']);
+check('same keys: no duplicate account', 1 === count(rtbtch_get_accounts()));
+rtbtch_connect_forget('live');
+$a = rtbtch_get_accounts();
+check('disconnect keeps the hand-entered account', 1 === count($a) && 'dpk.L' === $a[0]['live_public_key']);
+rtbtch_connect_save(['mode' => 'test', 'business_name' => 'Acme', 'public_key' => 'dpk.T', 'secret_key' => 'dsk.T']);
+$a = rtbtch_get_accounts();
+check('new connected account comes after hand accounts', 2 === count($a) && 3 === $a[1]['priority']);
 echo $fail ? "$fail failed\n" : "all passed\n";
 exit($fail ? 1 : 0);

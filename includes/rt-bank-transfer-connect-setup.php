@@ -10,8 +10,7 @@ require_once __DIR__ . '/class-bank-transfer-connect.php';
 
 /** Test mode on = test keys. */
 function rtbtch_connect_mode() {
-	$settings = get_option( RTBTCH_SETTINGS_OPTION, [] );
-	return is_array( $settings ) && 'yes' === ( $settings['sandbox'] ?? 'no' ) ? 'test' : 'live';
+	return rtbtch_is_sandbox() ? 'test' : 'live';
 }
 
 /**
@@ -30,8 +29,10 @@ function rtbtch_connect_save( array $answer ) {
 	$links    = get_option( 'rtbtch_connect_accounts', [] );
 	$links    = is_array( $links ) ? $links : [];
 	$index    = null;
+	$created  = false;
+	$linked   = is_array( $links[ $mode ] ?? null ) ? (string) ( $links[ $mode ]['id'] ?? '' ) : '';
 	foreach ( $accounts as $i => $account ) {
-		$same_id  = ! empty( $links[ $mode ] ) && ( $account['unique_id'] ?? '' ) === $links[ $mode ];
+		$same_id  = '' !== $linked && ( $account['unique_id'] ?? '' ) === $linked;
 		$same_key = hash_equals( (string) ( $account[ $mode . '_public_key' ] ?? '' ), $public );
 		if ( $same_id || $same_key ) {
 			$index = $i;
@@ -39,9 +40,15 @@ function rtbtch_connect_save( array $answer ) {
 		}
 	}
 	if ( null === $index ) {
+		// Last in line: an account the shop set up by hand keeps routing first.
+		$priority = 0;
+		foreach ( $accounts as $account ) {
+			$priority = max( $priority, (int) ( $account['priority'] ?? 1 ) );
+		}
+		$created    = true;
 		$accounts[] = [
 			'title'              => '' !== $name ? $name : __( 'Main account', 'rt-bank-transfer-checkout' ),
-			'priority'           => 1,
+			'priority'           => $priority + 1,
 			'live_public_key'    => '',
 			'live_secret_key'    => '',
 			'sandbox_public_key' => '',
@@ -62,7 +69,10 @@ function rtbtch_connect_save( array $answer ) {
 		$accounts[ $index ]['has_sandbox'] = 'on';
 	}
 	update_option( RTBTCH_ACCOUNTS_OPTION, array_values( $accounts ), false );
-	$links[ $mode ] = $accounts[ $index ]['unique_id'];
+	// Remember whether Connect made this account, so Disconnect never deletes
+	// an account (or keys) the shop entered by hand.
+	$was_created    = $created || ( is_array( $links[ $mode ] ?? null ) && ! empty( $links[ $mode ]['created'] ) && ( $links[ $mode ]['id'] ?? '' ) === $accounts[ $index ]['unique_id'] );
+	$links[ $mode ] = [ 'id' => $accounts[ $index ]['unique_id'], 'created' => $was_created ];
 	update_option( 'rtbtch_connect_accounts', $links, false );
 	// Ask RT straight away whether the account is approved, as Save does.
 	if ( class_exists( 'RTBTCH_GATEWAY_Loader' ) ) {
@@ -78,9 +88,13 @@ function rtbtch_connect_save( array $answer ) {
 function rtbtch_connect_forget( $mode ) {
 	$mode  = 'live' === $mode ? 'live' : 'sandbox';
 	$links = get_option( 'rtbtch_connect_accounts', [] );
-	$id    = is_array( $links ) ? (string) ( $links[ $mode ] ?? '' ) : '';
-	if ( '' === $id ) {
-		return;
+	$links = is_array( $links ) ? $links : [];
+	$link  = is_array( $links[ $mode ] ?? null ) ? $links[ $mode ] : [];
+	$id    = (string) ( $link['id'] ?? '' );
+	unset( $links[ $mode ] );
+	update_option( 'rtbtch_connect_accounts', $links, false );
+	if ( '' === $id || empty( $link['created'] ) ) {
+		return; // a hand-entered account stays exactly as the shop set it up
 	}
 	$accounts = [];
 	foreach ( rtbtch_get_accounts() as $account ) {
@@ -98,8 +112,6 @@ function rtbtch_connect_forget( $mode ) {
 		$accounts[] = $account;
 	}
 	update_option( RTBTCH_ACCOUNTS_OPTION, $accounts, false );
-	unset( $links[ $mode ] );
-	update_option( 'rtbtch_connect_accounts', $links, false );
 }
 
 $GLOBALS['rtbtch_connect'] = new RTBTCH_Connect( [
