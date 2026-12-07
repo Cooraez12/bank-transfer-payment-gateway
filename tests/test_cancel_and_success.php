@@ -51,9 +51,18 @@ function wc_get_order($id) { return $GLOBALS['orders'][(int) $id] ?? false; }
 function wp_remote_post($url, $args = []) { $GLOBALS['http_log'][] = [$url, $args]; return ($GLOBALS['http'])($url, $args); }
 function wp_remote_retrieve_response_code($r) { return $r['response']['code'] ?? 0; }
 function wp_remote_retrieve_body($r) { return $r['body'] ?? ''; }
+// BANK-1211: the hook WordPress is running ('' = none, e.g. a shop owner's own cancel).
+$GLOBALS['doing'] = '';
+function doing_action($hook = null) { return $GLOBALS['doing'] !== '' && ($hook === null || $GLOBALS['doing'] === $hook); }
 
 class WP_Error { private $c; public function __construct($c, $m = '') { $this->c = $c; } public function get_error_code() { return $this->c; } }
 class RTBTCH_Logger { public static function __callStatic($n, $a) {} }
+// BK-03: what RT says about the payment when the order is cancelled ('pending' = not started).
+$GLOBALS['rt_state'] = 'pending';
+class RTBTCH_GATEWAY_Loader {
+	public static function get_instance() { return new self(); }
+	public function sync_single_order_status($order) { return $GLOBALS['rt_state']; }
+}
 class WC_Order {
 	public $meta = []; public $notes = []; public $status = 'pending'; public $paid = false; public $method = 'rt_bank_transfer'; private $id;
 	public function __construct($id = 42) { $this->id = $id; }
@@ -104,6 +113,7 @@ function new_order($test = false) {
 		RTBTCH_ACCOUNTS_OPTION => [['title' => 'A', 'live_public_key' => 'pk_live_A', 'live_secret_key' => 'sk_live_A_SECRET', 'sandbox_public_key' => PUB, 'sandbox_secret_key' => SEC, 'has_sandbox' => 'on']],
 	];
 	$GLOBALS['transients'] = []; $GLOBALS['http_log'] = []; $GLOBALS['filters'] = []; $GLOBALS['env_type'] = 'production';
+	$GLOBALS['doing'] = ''; $GLOBALS['rt_state'] = 'pending';
 	$order = new WC_Order(42);
 	$order->meta['_rtbtch_public_key'] = PUB;
 	$order->meta['_rtbtch_pay_id'] = PAY;
@@ -190,6 +200,55 @@ check('C4 another gateway\'s order is left alone', count($GLOBALS['http_log']) =
 $order = new_order(true); $order->status = 'cancelled'; $order->meta['_rtbtch_pay_id'] = '';
 rtbtch_cancel_unpaid_order_action(42);
 check('C5 no payment link was ever raised: RT is not called', count($GLOBALS['http_log']) === 0);
+
+echo "== BANK-1211: ran out of time (WooCommerce timer) -> expired; owner cancel -> canceled\n";
+$sent_status = function () { $req = $GLOBALS['http_log'][0][1] ?? ['body' => '{}']; return json_decode($req['body'], true)['status'] ?? null; };
+
+$order = new_order(true); $order->status = 'cancelled';
+$GLOBALS['doing'] = 'woocommerce_cancel_unpaid_orders';
+$GLOBALS['http'] = $answer(['status' => true, 'updated_status' => 'expired', 'message' => 'The payment link ran out of time and is now closed as expired.']);
+rtbtch_cancel_unpaid_order_action(42);
+check('E1 the unpaid-order timer tells RT "expired"', count($GLOBALS['http_log']) === 1 && $sent_status() === 'expired', (string) $sent_status());
+check('E1b the order says the link ran out and was closed as expired', has_note($order, 'did not pay in time') === 1 && has_note($order, 'closed as expired in your RT account') === 1, implode(' | ', $order->notes));
+check('E1c no "cancelled at RT" and no "could not be stopped" note', has_note($order, 'cancelled in your RT account') === 0 && has_note($order, 'could not be stopped') === 0);
+
+$order = new_order(true); $order->status = 'cancelled';
+$GLOBALS['doing'] = 'woocommerce_order_status_cancelled';
+$GLOBALS['http'] = $answer(['status' => true, 'updated_status' => 'canceled', 'message' => 'Order payment link has been cancelled successfully']);
+rtbtch_cancel_unpaid_order_action(42);
+check('E2 a shop owner\'s own cancel still tells RT "canceled"', $sent_status() === 'canceled', (string) $sent_status());
+check('E2b and its note says cancelled, not expired', has_note($order, 'cancelled in your RT account') === 1 && has_note($order, 'expired') === 0);
+
+$order = new_order(true); $order->status = 'cancelled';
+$GLOBALS['http'] = $answer(['status' => true, 'updated_status' => 'expired', 'message' => 'The payment link ran out of time and is now closed as expired.']);
+rtbtch_cancel_unpaid_order_action(42);
+check('E3 owner cancels after the deadline: RT answers expired and the note follows RT', $sent_status() === 'canceled' && has_note($order, 'closed as expired in your RT account') === 1 && has_note($order, 'cancelled in your RT account') === 0, implode(' | ', $order->notes));
+
+$order = new_order(true); $order->status = 'cancelled';
+$GLOBALS['doing'] = 'woocommerce_cancel_unpaid_orders';
+$GLOBALS['http'] = $answer(['status' => false, 'updated_status' => 'reconciliation_required', 'message' => 'Payment has started.']);
+rtbtch_cancel_unpaid_order_action(42);
+check('E4 timer fires while the transfer is moving: RT refuses, the order says it could not be stopped', $sent_status() === 'expired' && has_note($order, 'could not be stopped') === 1 && has_note($order, 'closed as expired') === 0);
+
+echo "== BK-03: never cancel at RT while the debit is moving\n";
+foreach (['processing', 'success'] as $state) {
+	foreach (['woocommerce_cancel_unpaid_orders', ''] as $hook) {
+		$order = new_order(true); $order->status = 'cancelled';
+		$GLOBALS['rt_state'] = $state; $GLOBALS['doing'] = $hook;
+		rtbtch_cancel_unpaid_order_action(42);
+		check("G1 RT says $state (" . ($hook ?: 'owner cancel') . '): RT is not called and the order says the money is on its way', count($GLOBALS['http_log']) === 0 && has_note($order, 'already on its way') === 1 && has_note($order, 'expired') === 0);
+	}
+}
+
+echo "== WooCommerce fires the cancel twice\n";
+foreach (['woocommerce_cancel_unpaid_orders' => 'closed as expired in your RT account', '' => 'cancelled in your RT account'] as $hook => $needle) {
+	$order = new_order(true); $order->status = 'cancelled';
+	$GLOBALS['doing'] = $hook;
+	$GLOBALS['http'] = $answer(['status' => true, 'updated_status' => $hook ? 'expired' : 'canceled', 'message' => 'ok']);
+	rtbtch_cancel_unpaid_order_action(42);
+	rtbtch_cancel_unpaid_order_action(42);
+	check('D1 two fires (' . ($hook ?: 'owner cancel') . '): one order note, marked by _rtbtch_rt_cancel_noted', has_note($order, $needle) === 1 && count($order->notes) === 1 && $order->get_meta('_rtbtch_rt_cancel_noted') === 'yes', count($order->notes) . ' notes');
+}
 
 $failed = count(array_filter($results, fn($x) => !$x));
 echo "\n" . count($results) . " checks, $failed failed\n";
