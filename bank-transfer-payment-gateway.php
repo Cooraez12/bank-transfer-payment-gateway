@@ -214,7 +214,8 @@ function rtbtch_cancel_unpaid_order_action($order_id)
 	$request_payload = [
 		'order_id'   => intval($order_id),
 		'order_uuid' => $uuid,
-		'status'     => 'canceled',
+		// BANK-1211: WooCommerce's own unpaid-order timer closed it: it ran out of time.
+		'status'     => doing_action('woocommerce_cancel_unpaid_orders') ? 'expired' : 'canceled',
 		'is_sandbox' => (int) $account['is_sandbox'],
 	];
 
