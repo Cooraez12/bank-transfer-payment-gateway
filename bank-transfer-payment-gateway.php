@@ -7,7 +7,7 @@
  * Author URI: https://rt.app/
  * Text Domain: rt-bank-transfer-checkout
  * Plugin URI: https://rt.app/accept-payments/
- * Version: 1.0.10
+ * Version: 1.0.11
  * Requires at least: 6.2
  * Requires PHP: 8.0
  * Requires Plugins: woocommerce
@@ -214,7 +214,8 @@ function rtbtch_cancel_unpaid_order_action($order_id)
 	$request_payload = [
 		'order_id'   => intval($order_id),
 		'order_uuid' => $uuid,
-		'status'     => 'canceled',
+		// BANK-1211: WooCommerce's own unpaid-order timer closed it: it ran out of time.
+		'status'     => doing_action('woocommerce_cancel_unpaid_orders') ? 'expired' : 'canceled',
 		'is_sandbox' => (int) $account['is_sandbox'],
 	];
 
@@ -247,10 +248,11 @@ function rtbtch_cancel_unpaid_order_action($order_id)
 			]);
 			if (!$order->get_meta('_rtbtch_rt_cancel_noted')) {
 				$order->update_meta_data('_rtbtch_rt_cancel_noted', 'yes');
-				$order->add_order_note(
-					'<strong>Bank Transfer Gateway</strong><br><br>' .
-					esc_html__('The order was cancelled, so its payment link was cancelled in your RT account too. The customer can no longer pay with it.', 'rt-bank-transfer-checkout')
-				);
+				// BANK-1211: RT answers "expired" when the link ran out of time.
+				$note = $updated_status === 'expired'
+					? esc_html__('The customer did not pay in time, so the order was cancelled and its payment link was closed as expired in your RT account. The customer can no longer pay with it.', 'rt-bank-transfer-checkout')
+					: esc_html__('The order was cancelled, so its payment link was cancelled in your RT account too. The customer can no longer pay with it.', 'rt-bank-transfer-checkout');
+				$order->add_order_note('<strong>Bank Transfer Gateway</strong><br><br>' . $note);
 				$order->save();
 			}
 		} elseif ($api_ok && $updated_status === 'reconciliation_required') {
