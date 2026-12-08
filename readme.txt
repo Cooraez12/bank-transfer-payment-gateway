@@ -6,7 +6,7 @@ Tested up to: 7.2
 Requires PHP: 8.0
 WC requires at least: 6.5.4
 WC tested up to: 11.3
-Stable tag: 1.0.10
+Stable tag: 1.0.11
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -73,8 +73,11 @@ Yes. Turn on sandbox mode and enter the sandbox keys from your RT dashboard. No 
 
 == Changelog ==
 
-= 1.0.10 =
+= 1.0.11 =
 * When WooCommerce cancels an order because the customer did not pay in time, RT now shows the payment link as Expired, not Cancelled. An order you cancel yourself still shows Cancelled, and the order note says which one happened.
+
+= 1.0.10 =
+* Bank payments no longer have a $5.00 minimum. Any order amount above zero can be paid by bank.
 
 = 1.0.9 =
 * Connect with RT: one click sets up your keys. Nothing to copy or paste.

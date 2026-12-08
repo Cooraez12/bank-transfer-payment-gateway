@@ -1272,16 +1272,6 @@ class RTBTCH_GATEWAY extends WC_Payment_Gateway_CC
 			);
 		}
 
-		// Every payment is at least $5.00 (RT refuses it too): say why before any redirect.
-		if (round((float) $order->get_total(), 2) < 5.00) {
-			$minimum = __('Bank payments start at $5.00. Add more to your order to pay by bank.', 'rt-bank-transfer-checkout');
-			if (is_checkout()) {
-				wc_add_notice($minimum, 'error');
-			}
-
-			return $this->build_response('failure', $minimum, [], 422, $order_id);
-		}
-
 		$plugin_version = $this->get_plugin_version();
 		if (!empty($plugin_version)) {
 			$order->update_meta_data('_rtbtch_plugin_version', sanitize_text_field($plugin_version));
