@@ -18,7 +18,7 @@ RT Bank Transfer Checkout adds a "Pay by bank transfer (ACH)" option to your Woo
 
 Supports the classic and block checkouts, WooCommerce High-Performance Order Storage, several RT business accounts with priority routing, and a sandbox mode for testing.
 
-You need an RT business account to use this plugin. Copy your API keys from your RT dashboard under Developers > API keys.
+You need an RT business account to use this plugin. Press Connect with RT in the plugin settings, or copy your API keys from your RT dashboard under Developers > API keys.
 
 == External Services ==
 
@@ -31,7 +31,7 @@ What is sent, and when:
 * `https://app.rt.app/payment-api/payment-requests/public/{payment id}/status` - when the customer returns from the payment page, while the checkout page is waiting for the payment, when you open an order in the admin, and every two hours for orders still awaiting payment. Sends the payment ID and your public API key, signed with the secret key.
 * `https://app.rt.app/payment-api/cancel-order-link` - when an order with an unstarted payment is cancelled in WooCommerce. Sends the order number and payment ID, signed with the secret key.
 * `https://app.rt.app/payment-api/sync-account-status` - every two hours and when you press "Check with RT" in the settings, to check that your API keys are valid. Sends each account's public key with a signature made with its secret key.
-* Connect with RT (optional): when you press Connect with RT in the settings, your browser opens https://app.rt.app/connect-store with your store's address and a one-time code. After you approve in your RT account, your server sends that one-time code, your store's address and its webhook address to https://app.rt.app/payment-api/plugin-connect/exchange. RT then sends back this store's API keys and sets up the payment updates for you.
+* Connect with RT (optional): when you press Connect with RT in the settings, your browser opens https://app.rt.app/connect-store with your store's address, the page to come back to and a random check value. After you approve in your RT account, RT sends you back with a one-time code. Your server then sends that code, the secret half of the check value and your store's address to https://app.rt.app/payment-api/plugin-connect/exchange, and RT sends back this store's API keys.
 * `https://app.rt.app/payment-api/plugin/check/plugin` - only if you turn on "Share plugin status with RT" in the settings (off by default): when the plugin is deactivated, when its settings are saved, and after each account sync. Nothing is sent when the plugin is activated. Sends your account titles and public keys, your shop's domain name, and the plugin, WordPress and WooCommerce versions.
 
 RT sends payment status updates back to your shop at `/wp-json/rt-bank-transfer/v1/data`, signed with your secret API key. Updates without a valid signature are rejected.
