@@ -27,7 +27,7 @@ if ( ! class_exists( 'RTBTCH_Connect' ) ) {
 
 		/**
 		 * @param array $config plugin (usdc|card|nft|bank|ff), section (WooCommerce section id),
-		 *   mode (callable: 'test'|'live'), origin (callable mode => 'https://dev.rt.app'),
+		 *   mode (callable: 'test'|'live'), origin (callable mode => RT site URL),
 		 *   webhook (callable mode => URL or ''), save (callable answer => true|string),
 		 *   forget (callable mode => void).
 		 */

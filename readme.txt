@@ -6,7 +6,7 @@ Tested up to: 7.2
 Requires PHP: 8.0
 WC requires at least: 6.5.4
 WC tested up to: 11.3
-Stable tag: 1.0.11
+Stable tag: 1.0.12
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -22,7 +22,7 @@ You need an RT business account to use this plugin. Copy your API keys from your
 
 == External Services ==
 
-This plugin connects to RT's payment service, operated by RT.app at https://app.rt.app, to create payment sessions, check payment status and check that your RT business account is active. Nothing is sent until you have saved your API keys in the plugin settings.
+This plugin connects to RT's payment service, operated by RT.app at https://app.rt.app, to create payment sessions, check payment status and check that your RT business account is active. Nothing is sent until you press Connect with RT or save your API keys in the plugin settings.
 
 What is sent, and when:
 
@@ -31,6 +31,7 @@ What is sent, and when:
 * `https://app.rt.app/payment-api/payment-requests/public/{payment id}/status` - when the customer returns from the payment page, while the checkout page is waiting for the payment, when you open an order in the admin, and every two hours for orders still awaiting payment. Sends the payment ID and your public API key, signed with the secret key.
 * `https://app.rt.app/payment-api/cancel-order-link` - when an order with an unstarted payment is cancelled in WooCommerce. Sends the order number and payment ID, signed with the secret key.
 * `https://app.rt.app/payment-api/sync-account-status` - every two hours and when you press "Check with RT" in the settings, to check that your API keys are valid. Sends each account's public key with a signature made with its secret key.
+* Connect with RT (optional): when you press Connect with RT in the settings, your browser opens https://app.rt.app/connect-store with your store's address and a one-time code. After you approve in your RT account, your server sends that one-time code, your store's address and its webhook address to https://app.rt.app/payment-api/plugin-connect/exchange. RT then sends back this store's API keys and sets up the payment updates for you.
 * `https://app.rt.app/payment-api/plugin/check/plugin` - only if you turn on "Share plugin status with RT" in the settings (off by default): when the plugin is deactivated, when its settings are saved, and after each account sync. Nothing is sent when the plugin is activated. Sends your account titles and public keys, your shop's domain name, and the plugin, WordPress and WooCommerce versions.
 
 RT sends payment status updates back to your shop at `/wp-json/rt-bank-transfer/v1/data`, signed with your secret API key. Updates without a valid signature are rejected.
@@ -45,8 +46,10 @@ Your secret API keys are stored in your WordPress database and are only ever use
 
 1. In WordPress go to Plugins > Add New, search for "RT Bank Transfer Checkout" and press Install Now. (Or upload the plugin ZIP under Plugins > Add New > Upload Plugin.)
 2. Activate the plugin. WooCommerce must be active.
-3. Go to WooCommerce > Settings > Payments > RT Bank Transfer, turn on the payment method and add an account with your RT keys (sandbox keys are enough to test).
-4. Press "Check with RT" to confirm RT accepts the keys.
+3. Go to WooCommerce > Settings > Payments > RT Bank Transfer and press Connect with RT. Approve in your RT account. Your keys are set up for you.
+4. Turn the payment method on.
+
+Prefer to add keys by hand? Add an account with your RT keys (sandbox keys are enough to test) and press "Check with RT".
 
 == Frequently Asked Questions ==
 
@@ -72,6 +75,10 @@ Yes. Turn on sandbox mode and enter the sandbox keys from your RT dashboard. No 
 2. The settings screen with a payment account added.
 
 == Changelog ==
+
+= 1.0.12 =
+* Tested with WordPress 7.2.
+* The readme now explains Connect with RT, including what it sends to RT.
 
 = 1.0.11 =
 * When WooCommerce cancels an order because the customer did not pay in time, RT now shows the payment link as Expired, not Cancelled. An order you cancel yourself still shows Cancelled, and the order note says which one happened.
