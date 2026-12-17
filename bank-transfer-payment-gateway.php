@@ -7,7 +7,7 @@
  * Author URI: https://rt.app/
  * Text Domain: rt-bank-transfer-checkout
  * Plugin URI: https://rt.app/accept-payments/
- * Version: 1.0.12
+ * Version: 1.0.13
  * Requires at least: 6.2
  * Requires PHP: 8.0
  * Requires Plugins: woocommerce

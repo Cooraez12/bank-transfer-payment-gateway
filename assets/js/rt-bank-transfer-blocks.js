@@ -107,9 +107,30 @@
         return createElement(Fragment || 'div', {}, children);
     };
 
+    /**
+     * The option's title, with the RT logo on the right as WooCommerce shows
+     * other payment logos.
+     */
+    const Label = function (props) {
+        const c = (props && props.components) || {};
+        const text = c.PaymentMethodLabel ? createElement(c.PaymentMethodLabel, { text: label }) : createElement('span', null, label);
+        if (!settings.icon) {
+            return text;
+        }
+        const logo = c.PaymentMethodIcons
+            ? createElement(c.PaymentMethodIcons, { icons: [{ id: 'rt', src: settings.icon, alt: 'RT' }], align: 'right' })
+            : createElement('img', { src: settings.icon, alt: 'RT', width: 24, height: 24 });
+        return createElement(
+            'span',
+            { style: { display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '8px', width: '100%' } },
+            text,
+            logo
+        );
+    };
+
     const methodConfig = {
         name: settings.id || PAYMENT_METHOD,
-        label,
+        label: createElement(Label, {}),
         ariaLabel: label,
 
         content: createElement(Content, {}),

@@ -46,7 +46,7 @@ class RTBTCH_GATEWAY extends WC_Payment_Gateway_CC
 		$this->base_url      = RTBTCH_BASE_URL;
 
 		$this->id                 = self::ID;
-		$this->icon               = '';
+		$this->icon               = plugin_dir_url(RTBTCH_GATEWAY_FILE) . 'assets/images/rt-logo.svg'; // WooCommerce > Payments list and checkout
 		$this->method_title       = __('RT Bank Transfer', 'rt-bank-transfer-checkout');
 		$this->method_description = __('Let shoppers pay from their US bank account. Bank payments take 1 to 5 business days to arrive. Refunds are made in RT, not here: open the payment in your RT account and refund it there.', 'rt-bank-transfer-checkout');
 
@@ -56,6 +56,14 @@ class RTBTCH_GATEWAY extends WC_Payment_Gateway_CC
 		$this->load_gateway_settings();
 
 		$this->register_hooks();
+	}
+
+	/**
+	 * The RT logo beside the option at checkout, alt text "RT".
+	 */
+	public function get_icon() {
+		$icon = '<img src="' . esc_url($this->icon) . '" alt="RT" width="24" height="24" />';
+		return apply_filters('woocommerce_gateway_icon', $icon, $this->id); // phpcs:ignore WordPress.NamingConventions.PrefixAllGlobals.NonPrefixedHooknameFound -- WooCommerce's own gateway icon filter, as in WC_Payment_Gateway::get_icon().
 	}
 
 	/**
