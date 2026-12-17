@@ -80,6 +80,7 @@ class RTBTCH_Blocks_Gateway extends AbstractPaymentMethodType {
 			'id'                    => $this->name,
 			'title'                 => sanitize_text_field($title),
 			'description'           => wp_kses_post($description),
+			'icon'                  => plugin_dir_url(RTBTCH_GATEWAY_FILE) . 'assets/images/rt-logo.svg',
 			'supports'              => ['products'],
 			'plugin_version'        => rtbtch_get_plugin_version(),
 			'isActive'              => $is_active,
